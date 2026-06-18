@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flask News AI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Flask News AI</h1>
+      <p>RSS-лента с краткими AI-резюме через OpenRouter</p>
+    </div>
+    <button id="fetchBtn" type="button">Обновить новости</button>
+  </header>
+
+  <main class="layout">
+    <section class="status" id="status" aria-live="polite"></section>
+
+    {% if articles %}
+      <section class="news-list">
+        {% for article in articles %}
+          <article class="news-card" data-article-id="{{ article.id }}">
+            <div class="meta">
+              <span>{{ article.source or 'Источник' }}</span>
+              {% if article.published %}<span>{{ article.published }}</span>{% endif %}
+            </div>
+            <h2><a href="{{ article.link }}" target="_blank" rel="noreferrer">{{ article.title }}</a></h2>
+            {% if article.raw_text %}
+              <p class="preview">{{ article.raw_text[:280] }}{% if article.raw_text|length > 280 %}...{% endif %}</p>
+            {% endif %}
+            <div class="summary" id="summary-{{ article.id }}">
+              {% if article.ai_summary %}
+                {{ article.ai_summary }}
+              {% endif %}
+            </div>
+            <button class="summary-btn" type="button" data-id="{{ article.id }}">Суммаризировать</button>
+          </article>
+        {% endfor %}
+      </section>
+    {% else %}
+      <section class="empty">
+        <h2>Новостей пока нет</h2>
+        <p>Нажми «Обновить новости», чтобы загрузить статьи из RSS-лент.</p>
+      </section>
+    {% endif %}
+  </main>
+
+  <script>
+    const statusBox = document.querySelector("#status");
+    const fetchBtn = document.querySelector("#fetchBtn");
+
+    function setStatus(message) {
+      statusBox.textContent = message;
+    }
+
+    fetchBtn.addEventListener("click", async () => {
+      fetchBtn.disabled = true;
+      setStatus("Загружаю новости...");
+
+      try {
+        const response = await fetch("/api/fetch", { method: "POST" });
+        const data = await response.json();
+        setStatus(`Готово: получено ${data.fetched}, новых ${data.saved}. Обновляю страницу...`);
+        window.location.reload();
+      } catch (error) {
+        setStatus(`Ошибка загрузки: ${error}`);
+      } finally {
+        fetchBtn.disabled = false;
+      }
+    });
+
+    document.querySelectorAll(".summary-btn").forEach((button) => {
+      button.addEventListener("click", async () => {
+        const id = button.dataset.id;
+        const summaryBox = document.querySelector(`#summary-${id}`);
+        button.disabled = true;
+        button.textContent = "Думаю...";
+        summaryBox.textContent = "";
+
+        try {
+          const response = await fetch(`/api/summarize/${id}`, { method: "POST" });
+          const data = await response.json();
+          summaryBox.textContent = data.summary || data.error || "Пустой ответ";
+        } catch (error) {
+          summaryBox.textContent = `Ошибка суммаризации: ${error}`;
+        } finally {
+          button.disabled = false;
+          button.textContent = "Суммаризировать";
+        }
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "feeds": [
+    {
+      "name": "Habr",
+      "url": "https://habr.com/ru/rss/all/all/"
+    },
+    {
+      "name": "BBC",
+      "url": "http://feeds.bbci.co.uk/news/rss.xml"
+    },
+    {
+      "name": "Lenta",
+      "url": "https://lenta.ru/rss"
+    }
+  ]
+}
